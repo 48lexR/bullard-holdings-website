@@ -52,6 +52,11 @@ networks:
   internal:
     driver: bridge
     internal: true
-  # The proxy's connection to the outside world.
+  # The proxy's connection to the outside world. To use a Docker network that
+  # already exists on the server (for example one shared with another proxy),
+  # set PUBLIC_NETWORK to its name and PUBLIC_NETWORK_EXISTS=true in .env.
+  # Left unset, compose creates and names this network itself as usual.
   external:
+    name: ${PUBLIC_NETWORK:-${COMPOSE_PROJECT_NAME}_external}
+    external: ${PUBLIC_NETWORK_EXISTS:-false}
     driver: bridge

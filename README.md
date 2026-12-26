@@ -49,13 +49,18 @@ Caddy request new ones.
 ## Running behind another proxy
 
 If another proxy already hosts the domain and handles HTTPS, and just forwards
-requests to this server, turn off this site's own certificates. In `.env`:
+requests to this server, turn off this site's own certificates and port 443.
+In `.env`:
 
 ```
-SITE_DOMAIN=:80                 # plain HTTP, any hostname, no certificates
+COMPOSE_FILE=docker-compose.yaml:docker-compose.behind-proxy.yaml
 TRUSTED_PROXIES=203.0.113.7     # the outer proxy's address
 HTTP_PORT=8080                  # only if port 80 is taken on this machine
 ```
+
+`docker-compose.behind-proxy.yaml` publishes only the plain-HTTP port (never
+443) and serves plain HTTP for any hostname with no certificates. To answer
+only for one hostname, also set `SITE_DOMAIN=http://bullardholdings.com`.
 
 Point the outer proxy at `http://<this server>:80` (or the `HTTP_PORT` you
 chose). Logins keep working: the browser still uses HTTPS with the outer proxy,
@@ -63,6 +68,18 @@ which is all the HTTPS-only login cookie needs. `TRUSTED_PROXIES` lets the
 outer proxy pass along each visitor's real address and the fact that they used
 HTTPS; without it the site still works, but its logs show the proxy's address.
 Only use this mode with HTTPS in front.
+
+If the outer proxy runs in Docker on the same server, you can put this site's
+proxy on the outer proxy's network instead of going through a host port:
+
+```
+PUBLIC_NETWORK=proxy-net        # the existing network's name
+PUBLIC_NETWORK_EXISTS=true
+```
+
+The outer proxy can then reach the site at
+`http://bullard-holdings-website-proxy-1:80` (the container's name; it changes
+if you rename the project folder or set `COMPOSE_PROJECT_NAME`).
 
 ## Admin users
 
