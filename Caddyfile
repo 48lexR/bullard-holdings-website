@@ -1,0 +1,34 @@
+# Reverse proxy in front of the Apache/PHP container (the "http" service).
+#
+# By default Caddy gets and renews HTTPS certificates by itself:
+#   - for a real domain, from Let's Encrypt (the domain's DNS must point at
+#     this server, and ports 80 and 443 must be reachable from the internet);
+#   - for "localhost", from Caddy's own local certificate authority.
+# and redirects plain http:// requests to https://.
+#
+# Behind another proxy that already handles the domain and HTTPS, set
+# SITE_DOMAIN to ":80" (or "http://your.domain") and Caddy serves plain HTTP
+# only, with no certificates. Set TRUSTED_PROXIES to that proxy's address so
+# visitors' real addresses and HTTPS status are passed through.
+#
+# Configure it in .env (see .env.example). The *_OPTION variables are built by
+# docker-compose.yaml and are empty when the matching setting isn't used.
+{
+	{$ACME_EMAIL_OPTION}
+	{$ACME_CA_OPTION}
+	servers {
+		# Which upstream proxies may set X-Forwarded-For/-Proto. Empty means
+		# none: those headers from visitors are ignored, so nobody can fake
+		# their address.
+		trusted_proxies static {$TRUSTED_PROXIES}
+	}
+}
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy http:80 {
+		# Hand Apache just the visitor's real address, worked out using
+		# TRUSTED_PROXIES above.
+		header_up X-Forwarded-For {client_ip}
+	}
+}

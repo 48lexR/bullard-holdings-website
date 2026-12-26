@@ -1,23 +1,7 @@
-<html>
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" description="" />
-    <meta name="description" description="Bullard Holdings, LLC is a family-owned real estate business in Duplin County, North Carolina." />
-    <title>Bullard Holdings, LLC</title>
-    <link rel="stylesheet" href="style.css" />
-  </head>
-  <body>
-    <header>
-    </header>
-    <main>
-      <nav>
-        <a href="/"><img src="favicon.svg"></img></a>
-        <a href="/about.html">About</a>
-        <a href="/properties.php">Properties</a>
-        <a href="/contact.html">Contact</a>
-      </nav>
-      <aside class="sidebar"></aside>
-      <section class="content">
+<?php
+require_once __DIR__ . '/layout.php';
+render_header('About');
+?>
         <h1>About Us</h1>
         <h4>Brian Bullard</h4>
         <img src="" alt=""></img>
@@ -32,8 +16,4 @@ Central University in 1999. He has served as a prosecutor and District Attourney
           his college fraternity, Kappa Sigma, as an adult advisor. Sometimes, you'll even find him cheering
           on the Tar Heels in Kenan Stadium or the Dean Smith Center.
         </p>
-      </section>
-    </main>
-    <footer></footer>
-  </body>
-</html>
+<?php render_footer(); ?>

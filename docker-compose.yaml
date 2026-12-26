@@ -1,23 +1,57 @@
+# Settings come from .env next to this file; see .env.example. With no .env,
+# the site runs at https://localhost with a locally issued certificate.
 services:
+    proxy:
+        image: caddy:2
+        restart: always
+        ports:
+            - "${HTTP_PORT:-80}:80/tcp"
+            - "${HTTPS_PORT:-443}:443/tcp"
+            - "${HTTPS_PORT:-443}:443/udp"  # HTTP/3
+        environment:
+            # One or more addresses, comma-separated, e.g.
+            # "bullardholdings.com, www.bullardholdings.com".
+            SITE_DOMAIN: ${SITE_DOMAIN:-localhost}
+            ACME_EMAIL_OPTION: ${ACME_EMAIL:+email ${ACME_EMAIL}}
+            ACME_CA_OPTION: ${ACME_CA:+acme_ca ${ACME_CA}}
+            TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
+        volumes:
+          - ./Caddyfile:/etc/caddy/Caddyfile:ro,z
+          # Certificates and their keys. Keep this volume: deleting it makes
+          # Caddy request new certificates, and Let's Encrypt limits how often.
+          - caddy_data:/data
+          - caddy_config:/config
+        depends_on:
+            - http
+        networks:
+          - internal
+          - external
+
     http:
         build: .
-        env_file: .env
-        ports:
-            - "80:80/tcp"
-        depends_on:
-            - database
         restart: always
+        # No published ports: only the proxy can reach this container.
         volumes:
           - ./src/:/var/www/html/:ro,z
-
-    database:
-        image: mariadb
-        container_name: "mariadb"
-        env_file: .env
-        restart: always
-        volumes:
-            - mariadb_data:/var/lib/mysql
-            - ./init:/docker-entrypoint-initdb.d:ro,z
+          - static_data:/var/www/assets:rw,z
+          # SQLite database. Created from init/*.sql the first time the
+          # container starts with this volume empty.
+          - db_data:/var/www/data:rw,z
+        networks:
+          - internal
 
 volumes:
-    mariadb_data:
+    static_data:
+    db_data:
+    caddy_data:
+    caddy_config:
+
+networks:
+  # The proxy and the site. "internal: true" also cuts the site container off
+  # from the internet, which it never needs.
+  internal:
+    driver: bridge
+    internal: true
+  # The proxy's connection to the outside world.
+  external:
+    driver: bridge
